@@ -11,5 +11,6 @@ export class UsersDao implements UsersAbstractDao {
   findById(id: string) { return this.model.findById(id).exec(); }
   findByPublicId(publicId: string) { return this.model.findOne({publicId:publicId.toUpperCase()}).exec(); }
   async addFriend(userId: string, friendId: string) { await this.model.updateOne({_id:userId},{$addToSet:{friends:friendId}}).exec(); }
+  async removeFriend(userId: string, friendId: string) { await this.model.updateOne({_id:userId},{$pull:{friends:friendId}}).exec(); }
   listFriends(userId: string) { return this.model.find({friends:userId}).select('name publicId').exec(); }
 }
