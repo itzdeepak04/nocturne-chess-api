@@ -5,5 +5,6 @@ export abstract class UsersAbstractDao {
   abstract findById(id: string): Promise<UserDocument|null>;
   abstract findByPublicId(publicId: string): Promise<UserDocument|null>;
   abstract addFriend(userId: string, friendId: string): Promise<void>;
+  abstract removeFriend(userId: string, friendId: string): Promise<void>;
   abstract listFriends(userId: string): Promise<UserDocument[]>;
 }
