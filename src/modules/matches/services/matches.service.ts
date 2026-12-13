@@ -79,20 +79,50 @@ export class MatchesService implements MatchesAbstractService {
   if (!this.allowed(match, userId)) throw new ForbiddenException();
   return this.view(match);
  }
- async list(userId: string) {
-  const rows = await this.dao.listForUser(userId, 20);
-  const active = rows.find(m => m.status === 'active' || m.status === 'waiting');
-  const finished = rows.filter(m => m.status === 'finished');
+ private summarizeStats(userId: string, finished: any[]) {
   let wins = 0, draws = 0, losses = 0;
   for (const m of finished) {
    if (m.result === '1/2-1/2') draws++;
    else if ((String(m.white) === userId && m.result === '1-0') || (String(m.black) === userId && m.result === '0-1')) wins++;
    else if (m.result) losses++;
   }
+  const played = wins + draws + losses;
+  return { played, wins, draws, losses, winRate: played > 0 ? Math.round((wins / played) * 100) : 0 };
+ }
+ private async finishedForUser(userId: string) {
+  if (this.dao.listFinishedForUser) return this.dao.listFinishedForUser(userId);
+  const rows = await this.dao.listForUser(userId, 100);
+  return rows.filter(m => m.status === 'finished');
+ }
+ async comparePlayers(viewerId: string, targetId: string) {
+  const sameUser = viewerId === targetId;
+  const [viewerFinished, targetFinished] = sameUser
+   ? [await this.finishedForUser(viewerId), [] as any[]]
+   : await Promise.all([this.finishedForUser(viewerId), this.finishedForUser(targetId)]);
+  const myStats = this.summarizeStats(viewerId, viewerFinished);
+  const stats = sameUser ? myStats : this.summarizeStats(targetId, targetFinished);
+  let viewerWins = 0, targetWins = 0, draws = 0;
+  if (!sameUser) {
+   for (const m of viewerFinished) {
+    const white = String(m.white), black = String(m.black);
+    const isH2H = (white === viewerId && black === targetId) || (white === targetId && black === viewerId);
+    if (!isH2H) continue;
+    if (m.result === '1/2-1/2') draws++;
+    else if ((white === viewerId && m.result === '1-0') || (black === viewerId && m.result === '0-1')) viewerWins++;
+    else if (m.result) targetWins++;
+   }
+  }
+  return { stats, myStats, headToHead: { played: viewerWins + targetWins + draws, viewerWins, targetWins, draws } };
+ }
+ async list(userId: string) {
+  const rows = await this.dao.listForUser(userId, 20);
+  const active = rows.find(m => m.status === 'active' || m.status === 'waiting');
+  const finished = rows.filter(m => m.status === 'finished');
+  const summary = this.summarizeStats(userId, finished);
   return {
    active: active ? this.view(active) : null,
    recent: finished.slice(0, 10).map(m => this.view(m)),
-   stats: { wins, draws, losses },
+   stats: { wins: summary.wins, draws: summary.draws, losses: summary.losses },
   };
  }
  async move(userId: string, id: string, dto: MakeMoveDto) {

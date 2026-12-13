@@ -106,7 +106,7 @@ Each feature module under `src/modules/<feature>/` follows:
 
 ### REST Endpoints (`/api` prefix)
 - **Auth**: `POST /auth/register`, `POST /auth/login`
-- **Users**: `GET /users/:id`
+- **Users**: `GET /users/lookup/:publicId`, `GET /users/:id`
 - **Friends**: `GET /friends`, `GET /friends/requests`, `POST /friends/requests`, `PATCH /friends/requests/:id/accept`, `PATCH /friends/requests/:id/decline`, `DELETE /friends/:id`
 - **Matches**: `GET /matches`, `POST /matches`, `POST /matches/join`, `GET /matches/:id`, `POST /matches/:id/moves`, `POST /matches/:id/draw`, `POST /matches/:id/timeout`, `POST /matches/:id/quit`
 - **Communication**: `GET /matches/:id/communication/config`, `GET|POST /matches/:id/communication/messages`, `GET|POST /matches/:id/communication/signals`
