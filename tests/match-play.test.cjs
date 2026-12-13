@@ -151,3 +151,30 @@ test('timed match deducts clock, adds increment, and handles timeout',async()=>{
  assert.equal(summary.stats.wins,1);
  assert.equal(summary.recent.length,1);
 });
+
+test('player lookup returns online stats and head-to-head comparison without sending request',async()=>{
+ const {UsersService}=require('../dist/modules/users/services/users.service');
+ const viewerFinished=[
+  {white:'me',black:'other',status:'finished',result:'1-0'},
+  {white:'other',black:'me',status:'finished',result:'1-0'},
+  {white:'me',black:'third',status:'finished',result:'1/2-1/2'},
+ ];
+ const targetFinished=[
+  {white:'me',black:'other',status:'finished',result:'1-0'},
+  {white:'other',black:'me',status:'finished',result:'1-0'},
+  {white:'other',black:'third',status:'finished',result:'1-0'},
+ ];
+ const matches=new MatchesService({
+  listFinishedForUser:async(uid)=>uid==='me'?viewerFinished:targetFinished,
+ });
+ const users=new UsersService({
+  findByPublicId:async(code)=>code==='NC-112233'?{_id:'other',name:'Aarav',publicId:'NC-112233',friends:[]}:null,
+ },matches);
+ const lookup=await users.lookupWithStats('me','nc-112233');
+ assert.equal(lookup.user.name,'Aarav');
+ assert.equal(lookup.isSelf,false);
+ assert.equal(lookup.isFriend,false);
+ assert.deepEqual(lookup.stats,{played:3,wins:2,draws:0,losses:1,winRate:67});
+ assert.deepEqual(lookup.myStats,{played:3,wins:1,draws:1,losses:1,winRate:33});
+ assert.deepEqual(lookup.headToHead,{played:2,viewerWins:1,targetWins:1,draws:0});
+});
